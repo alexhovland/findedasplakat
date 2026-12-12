@@ -1,0 +1,21 @@
+{
+	# HTTP error lines contain visitor IP addresses. Leave them out of the logs.
+	log default {
+		exclude http.log.error
+	}
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	request_body {
+		max_size 16MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		-Server
+	}
+
+	reverse_proxy app:8000
+}

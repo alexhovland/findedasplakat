@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Finde das Plakat</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/vendor/leaflet/leaflet.js" defer></script>
+  <script src="/static/app.js" type="module"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1 id="title">Finde das Plakat</h1>
+      <p id="stats" class="stats"></p>
+    </div>
+    <button id="info-open" class="round" type="button" aria-label="So funktioniert's">?</button>
+  </header>
+
+  <nav id="filters" class="filters" aria-label="Kategorie"></nav>
+
+  <main class="map-wrap">
+    <div id="map"></div>
+    <svg class="crosshair" viewBox="0 0 24 36" aria-hidden="true">
+      <path d="M12 0C5.4 0 0 5.4 0 12c0 9 12 24 12 24s12-15 12-24C24 5.4 18.6 0 12 0z"/>
+      <circle cx="12" cy="12" r="4.5"/>
+    </svg>
+  </main>
+
+  <footer id="bar" class="bar">
+    <button id="ranking-open" class="pill" type="button">Rangliste</button>
+    <button id="camera" class="camera" type="button" aria-label="Plakat fotografieren">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>
+      </svg>
+    </button>
+    <button id="export" class="pill" type="button" hidden>Export</button>
+  </footer>
+
+  <input id="photo-input" type="file" accept="image/*" hidden>
+
+  <section id="step-details" class="sheet" hidden>
+    <h2>Neues Plakat</h2>
+    <img id="preview" class="preview" alt="Dein Foto">
+    <label for="posters">Wie viele Plakate hängen hier?</label>
+    <div class="stepper">
+      <button id="minus" class="round" type="button" aria-label="Weniger">−</button>
+      <input id="posters" type="number" inputmode="numeric" min="1" max="100" value="1">
+      <button id="plus" class="round" type="button" aria-label="Mehr">+</button>
+    </div>
+    <div id="category-field" class="field">
+      <label for="category">Welche Show?</label>
+      <select id="category"></select>
+    </div>
+    <label for="nickname">Dein Spitzname (öffentlich)</label>
+    <input id="nickname" maxlength="24" autocomplete="off" placeholder="z. B. Plakatfuchs">
+    <div class="actions">
+      <button id="details-cancel" class="secondary" type="button">Abbrechen</button>
+      <button id="details-next" class="primary" type="button">Weiter</button>
+    </div>
+  </section>
+
+  <section id="step-place" class="sheet" hidden>
+    <h2>Wo hängen die Plakate?</h2>
+    <p>Schiebe die Karte, bis die Nadel genau auf dem Ort steht.</p>
+    <button id="locate" class="link" type="button">Zu meinem Standort</button>
+    <div class="actions">
+      <button id="place-back" class="secondary" type="button">Zurück</button>
+      <button id="send" class="primary" type="button">Senden</button>
+    </div>
+  </section>
+
+  <dialog id="info">
+    <h2>So funktioniert's</h2>
+    <p>Wir sammeln Plakate von Zirkus- und Tiershows, die vermutlich ohne Genehmigung aufgehängt wurden, zum Beispiel an Bauzäunen, Laternen oder Stromkästen. Mit der Sammlung informieren wir die zuständigen Stellen.</p>
+    <ol>
+      <li>Tippe auf die Kamera und fotografiere die Plakate.</li>
+      <li>Gib an, wie viele es sind und für welche Show.</li>
+      <li>Prüfe den Ort auf der Karte und sende ab.</li>
+    </ol>
+    <p class="note">Bitte keine Menschen und keine Autokennzeichen fotografieren. Plakate nicht anfassen oder abreißen. Dein Spitzname ist öffentlich, nimm nicht deinen echten Namen.</p>
+    <details>
+      <summary>Datenschutz</summary>
+      <p>Gespeichert werden Foto, Ort, Anzahl, Show, Spitzname und Zeitpunkt. Alle Metadaten wie Handymodell oder GPS werden aus dem Foto entfernt. Es gibt keine Konten und keine Cookies. Spitzname und ein Zufallsschlüssel liegen nur im Speicher deines Browsers, damit niemand sonst deinen Spitznamen nutzen kann. IP-Adressen bleiben höchstens eine Stunde im Arbeitsspeicher, um Spam zu bremsen, und werden nie gespeichert. Die Kartenbilder kommen von OpenStreetMap.</p>
+    </details>
+    <button id="admin-off" class="link danger" type="button" hidden>Admin-Modus beenden</button>
+    <form method="dialog"><button class="primary wide">Los geht's</button></form>
+  </dialog>
+
+  <dialog id="ranking">
+    <h2 id="ranking-title">Rangliste</h2>
+    <p id="ranking-empty">Noch keine Einträge.</p>
+    <ol id="ranking-list" class="ranking"></ol>
+    <form method="dialog"><button class="primary wide">Schließen</button></form>
+  </dialog>
+
+  <form id="export-form" method="post" action="/api/export" hidden>
+    <input id="export-key" type="hidden" name="key">
+    <input id="export-category" type="hidden" name="category">
+  </form>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">Diese Seite braucht JavaScript.</p></noscript>
+</body>
+</html>
