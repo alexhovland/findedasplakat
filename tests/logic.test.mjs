@@ -5,6 +5,7 @@ import {
   boundsAround,
   categoryClass,
   clampPosters,
+  demoExportName,
   filterReports,
   formatDate,
   insideBounds,
@@ -78,6 +79,12 @@ test("device token is long and random", () => {
 
 test("dates use German format and Munich time", () => {
   assert.equal(formatDate("2026-12-31T23:30:00Z"), "01.01.2027");
+});
+
+test("demo export file follows the category filter", () => {
+  const categories = ["Show A", "Show B", "Andere"];
+  assert.equal(demoExportName(categories, ""), "demo-export.zip");
+  assert.equal(demoExportName(categories, "Show B"), "demo-export-1.zip");
 });
 
 test("area bounds contain the center but not Berlin", () => {

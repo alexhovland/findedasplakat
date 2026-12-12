@@ -52,6 +52,17 @@ button { cursor: pointer; }
   font-size: 1.1rem;
 }
 
+.demo-banner {
+  flex: none;
+  margin: 0 14px 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff4d6;
+  color: #6b4e00;
+  font-size: .9rem;
+  font-weight: 600;
+}
+
 /* Category filter */
 
 .filters { display: flex; gap: 8px; padding: 4px 14px 10px; overflow-x: auto; }

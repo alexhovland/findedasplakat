@@ -24,6 +24,7 @@ Code layout:
 | `app/export.py` | Builds the ZIP |
 | `app/server.py` | Routes and headers |
 | `app/static/` | The page. `logic.js` holds the pure functions, `app.js` the screen |
+| `demo/build_demo.py` | Builds the GitHub Pages demo with test data |
 | `tests/` | One test file per module |
 
 ## Run it locally
@@ -48,6 +49,26 @@ GPS only works on `localhost` or over HTTPS. On a phone in the local network the
 pytest
 node --test tests/logic.test.mjs
 ```
+
+## Demo on GitHub Pages
+
+A demo with test data runs on GitHub Pages. It uses the same page as the real site, but has no server:
+
+- `demo/build_demo.py` writes the page, 25 made-up entries, placeholder photos and sample exports into `_site/`.
+- The categories are `Show A`, `Show B` and `Andere`, so made-up entries never look like claims about a real company.
+- New uploads only stay in the open browser tab. Nothing is sent anywhere.
+- `.github/workflows/pages.yml` runs all tests, builds the demo and publishes it on every push to `main`.
+
+To turn it on once: in the repository on GitHub, open **Settings**, then **Pages**, and set **Source** to **GitHub Actions**. The link shows up there after the first run.
+
+To build and look at it locally:
+
+```
+python -m demo.build_demo
+python -m http.server 8000 --directory _site
+```
+
+Then open http://localhost:8000.
 
 ## Put it online
 

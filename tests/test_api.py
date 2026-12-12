@@ -10,7 +10,11 @@ from app.settings import load_settings
 
 
 def test_page_and_config_load(client):
-    assert client.get("/").status_code == 200
+    page = client.get("/")
+    assert page.status_code == 200
+    # Relative paths, so the same page also works on GitHub Pages under /findedasplakat/.
+    assert b'src="/' not in page.data
+    assert b'href="/' not in page.data
     config = client.get("/api/config").get_json()
     assert config["categories"] == ["Zirkus Krone", "Cavalluna", "Andere"]
     assert config["center"] == [48.1372, 11.5755]

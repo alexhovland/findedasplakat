@@ -39,6 +39,12 @@ export function clampPosters(value) {
   return Number.isFinite(n) ? Math.min(MAX_POSTERS, Math.max(1, n)) : 1;
 }
 
+// Must match the file names written by demo/build_demo.py.
+export function demoExportName(categories, category) {
+  const i = categories.indexOf(category);
+  return i < 0 ? "demo-export.zip" : `demo-export-${i}.zip`;
+}
+
 export function readAdminKey(hash) {
   const match = /^#admin=([A-Za-z0-9_-]{24,})$/.exec(hash || "");
   return match ? match[1] : null;

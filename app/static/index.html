@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Finde das Plakat</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="/static/style.css">
-  <script src="/static/vendor/leaflet/leaflet.js" defer></script>
-  <script src="/static/app.js" type="module"></script>
+  <link rel="stylesheet" href="static/vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="static/style.css">
+  <script src="static/vendor/leaflet/leaflet.js" defer></script>
+  <script src="static/app.js" type="module"></script>
 </head>
 <body>
   <header class="top">
@@ -18,6 +18,8 @@
     </div>
     <button id="info-open" class="round" type="button" aria-label="So funktioniert's">?</button>
   </header>
+
+  <p id="demo-banner" class="demo-banner" hidden>Demo mit Testdaten. Keine echten Meldungen.</p>
 
   <nav id="filters" class="filters" aria-label="Kategorie"></nav>
 
@@ -96,7 +98,7 @@
     <form method="dialog"><button class="primary wide">Schließen</button></form>
   </dialog>
 
-  <form id="export-form" method="post" action="/api/export" hidden>
+  <form id="export-form" method="post" action="api/export" hidden>
     <input id="export-key" type="hidden" name="key">
     <input id="export-category" type="hidden" name="category">
   </form>

@@ -2,6 +2,7 @@ import {
   boundsAround,
   categoryClass,
   clampPosters,
+  demoExportName,
   filterReports,
   formatDate,
   insideBounds,
@@ -94,10 +95,14 @@ function renderPins() {
   $("stats").textContent = statsLabel(visible);
 }
 
+function canDelete(report) {
+  return state.config.demo || state.adminKey || report.nickname.toLocaleLowerCase("de") === myNickname();
+}
+
 function popupFor(report) {
   const box = el("div", "popup");
   const link = el("a");
-  link.href = `/photos/${report.id}.jpg`;
+  link.href = report.photoUrl || `photos/${report.id}.jpg`;
   link.target = "_blank";
   link.rel = "noopener";
   const img = el("img", "popup-photo");
@@ -106,7 +111,7 @@ function popupFor(report) {
   link.append(img);
   const meta = `${report.category} · ${formatDate(report.created_at)} · von ${report.nickname}`;
   box.append(link, el("p", "popup-count", postersLabel(report.posters)), el("p", "popup-meta", meta));
-  if (state.adminKey || report.nickname.toLocaleLowerCase("de") === myNickname()) {
+  if (canDelete(report)) {
     const remove = el("button", "link danger", "Eintrag löschen");
     remove.type = "button";
     remove.addEventListener("click", () => deleteReport(report));
@@ -120,7 +125,7 @@ async function deleteReport(report) {
   const headers = { "X-Token": token() };
   if (state.adminKey) headers["X-Admin-Key"] = state.adminKey;
   try {
-    await api(`/api/reports/${report.id}`, { method: "DELETE", headers });
+    if (!state.config.demo) await api(`api/reports/${report.id}`, { method: "DELETE", headers });
     state.reports = state.reports.filter((r) => r.id !== report.id);
     map.closePopup();
     renderPins();
@@ -131,7 +136,7 @@ async function deleteReport(report) {
 }
 
 async function loadReports() {
-  state.reports = await api("/api/reports");
+  state.reports = await api("api/reports");
   renderPins();
 }
 
@@ -251,6 +256,21 @@ function goToMyPosition(force) {
   );
 }
 
+// The demo on GitHub Pages has no server. New entries only live in this tab.
+function saveReport(form) {
+  if (!state.config.demo) return api("api/reports", { method: "POST", body: form });
+  return {
+    id: newToken().slice(0, 32),
+    created_at: new Date().toISOString(),
+    lat: Number(form.get("lat")),
+    lng: Number(form.get("lng")),
+    posters: Number(form.get("posters")),
+    category: form.get("category"),
+    nickname: form.get("nickname").trim().replace(/\s+/g, " "),
+    photoUrl: URL.createObjectURL(form.get("photo")),
+  };
+}
+
 async function send() {
   const button = $("send");
   const center = map.getCenter();
@@ -265,7 +285,7 @@ async function send() {
   button.disabled = true;
   button.textContent = "Wird gesendet …";
   try {
-    const report = await api("/api/reports", { method: "POST", body: form });
+    const report = await saveReport(form);
     saved.setItem("nickname", report.nickname);
     saved.setItem("category", report.category);
     state.reports.push(report);
@@ -304,12 +324,13 @@ function openRanking() {
 // Admin mode: export and delete. The key comes once in the link after # and is never sent in a URL.
 
 async function setupAdmin() {
+  if (state.config.demo) return;
   const fromLink = readAdminKey(location.hash);
   if (location.hash.startsWith("#admin=")) history.replaceState(null, "", location.pathname);
   const key = fromLink || saved.getItem("adminKey");
   if (!key) return;
   try {
-    await api("/api/admin", { headers: { "X-Admin-Key": key } });
+    await api("api/admin", { headers: { "X-Admin-Key": key } });
     state.adminKey = key;
     saved.setItem("adminKey", key);
     if (fromLink) toast("Admin-Modus ist aktiv.");
@@ -323,7 +344,7 @@ async function setupAdmin() {
 }
 
 function showAdmin() {
-  $("export").hidden = !state.adminKey;
+  $("export").hidden = !(state.adminKey || state.config.demo);
   $("admin-off").hidden = !state.adminKey;
 }
 
@@ -336,6 +357,10 @@ function adminOff() {
 }
 
 function exportData() {
+  if (state.config.demo) {
+    location.assign(demoExportName(state.config.categories, state.filter));
+    return;
+  }
   $("export-key").value = state.adminKey;
   $("export-category").value = state.filter;
   $("export-form").submit();
@@ -373,14 +398,15 @@ function bindEvents() {
   window.addEventListener("hashchange", setupAdmin);
   // Coming back to the tab shows what others uploaded in the meantime.
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) loadReports().catch(() => {});
+    if (!document.hidden && !state.config.demo) loadReports().catch(() => {});
   });
 }
 
 async function start() {
-  state.config = await api("/api/config");
+  state.config = await api("api/config");
   document.title = state.config.title;
   $("title").textContent = state.config.title;
+  $("demo-banner").hidden = !state.config.demo;
   setupMap();
   fillCategories();
   renderFilters();
@@ -388,6 +414,7 @@ async function start() {
   if (!saved.getItem("infoSeen")) $("info").showModal();
   await loadReports();
   await setupAdmin();
+  showAdmin();
 }
 
 start().catch((err) => toast(err.message));
