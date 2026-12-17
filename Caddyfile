@@ -12,10 +12,10 @@
 		max_size 16MB
 	}
 
-	header {
-		Strict-Transport-Security "max-age=31536000"
-		-Server
-	}
+	header -Server
 
-	reverse_proxy app:8000
+	reverse_proxy app:8000 {
+		# Overwrites any X-Real-IP a visitor sends, so the app can trust it for the upload limit.
+		header_up X-Real-IP {remote_host}
+	}
 }

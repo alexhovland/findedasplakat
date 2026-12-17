@@ -64,6 +64,18 @@ export function formatDate(iso) {
   });
 }
 
+export function accuracyLabel(meters) {
+  const m = Math.round(meters);
+  return m > 30 ? `Standort ungenau (± ${m} m). Bitte prüfe die Nadel.` : `Standort auf ± ${m} m genau.`;
+}
+
+// Codes from the Geolocation API: 1 blocked, 2 not available, 3 too slow.
+export function locationErrorText(code) {
+  if (code === 1) return "Standortzugriff ist blockiert. Erlaube ihn in den Browser-Einstellungen oder schiebe die Karte zum Ort.";
+  if (code === 3) return "Die Standortsuche dauert zu lange. Schiebe die Karte zum Ort.";
+  return "Standort nicht gefunden. Schiebe die Karte zum Ort.";
+}
+
 export function boundsAround([lat, lng], radiusKm) {
   const dLat = radiusKm / 111;
   const dLng = radiusKm / (111 * Math.cos((lat * Math.PI) / 180));

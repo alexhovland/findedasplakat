@@ -91,14 +91,24 @@ def test_too_many_uploads_in_total(make_client):
 
 
 def test_behind_proxy_the_limit_uses_the_visitor_address(make_client):
-    client = make_client(UPLOADS_PER_HOUR="1", TRUST_PROXY="1")
+    client = make_client(UPLOADS_PER_HOUR="1", CLIENT_IP_HEADER="X-Real-IP")
 
     def post(ip):
-        return client.post("/api/reports", data=report_form(), headers={"X-Forwarded-For": ip})
+        return client.post("/api/reports", data=report_form(), headers={"X-Real-IP": ip})
 
     assert post("1.1.1.1").status_code == 201
     assert post("2.2.2.2").status_code == 201
     assert post("1.1.1.1").status_code == 429
+
+
+def test_without_proxy_a_faked_header_is_ignored(make_client):
+    client = make_client(UPLOADS_PER_HOUR="1")
+
+    def post(ip):
+        return client.post("/api/reports", data=report_form(), headers={"X-Real-IP": ip})
+
+    assert post("1.1.1.1").status_code == 201
+    assert post("2.2.2.2").status_code == 429
 
 
 def test_owner_can_delete_own_report(client, post_report):
@@ -176,6 +186,7 @@ def test_pages_send_security_headers(client):
     assert "script-src 'self'" in headers["Content-Security-Policy"]
     assert headers["X-Content-Type-Options"] == "nosniff"
     assert headers["X-Frame-Options"] == "DENY"
+    assert headers["Strict-Transport-Security"].startswith("max-age=")
 
 
 def test_api_answers_are_not_cached(client):

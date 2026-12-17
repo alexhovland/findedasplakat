@@ -1,4 +1,5 @@
 import {
+  accuracyLabel,
   boundsAround,
   categoryClass,
   clampPosters,
@@ -6,6 +7,7 @@ import {
   filterReports,
   formatDate,
   insideBounds,
+  locationErrorText,
   newToken,
   postersLabel,
   ranking,
@@ -20,6 +22,9 @@ let map;
 let pins;
 let bounds;
 let toastTimer;
+let watchId = null;
+let locateTimer;
+let accuracyCircle = null;
 
 // Every text from the server goes through textContent, never innerHTML.
 function el(tag, className = "", text = "") {
@@ -168,6 +173,7 @@ function showStep(id) {
   for (const sheet of document.querySelectorAll(".sheet")) sheet.hidden = sheet.id !== id;
   $("bar").hidden = Boolean(id);
   document.body.classList.toggle("placing", id === "step-place");
+  if (id !== "step-place") clearLocation();
   map.invalidateSize();
 }
 
@@ -227,32 +233,62 @@ function startPlacing() {
   goToMyPosition(false);
 }
 
+function stopLocating() {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+  clearTimeout(locateTimer);
+  $("locate").disabled = false;
+  $("locate").textContent = "Zu meinem Standort";
+}
+
+function clearLocation() {
+  stopLocating();
+  if (accuracyCircle) accuracyCircle.remove();
+  accuracyCircle = null;
+  $("accuracy").textContent = "";
+}
+
+function showAccuracy(here, meters) {
+  if (accuracyCircle) accuracyCircle.setLatLng(here).setRadius(meters);
+  else accuracyCircle = L.circle(here, { radius: meters, interactive: false, weight: 1, fillOpacity: 0.12 }).addTo(map);
+  $("accuracy").textContent = accuracyLabel(meters);
+}
+
+// Phones often give a rough position first and a better one a few seconds later.
+// So the position is watched for up to 10 seconds and the map follows every better fix.
 function goToMyPosition(force) {
   if (!navigator.geolocation) {
-    toast("Standort nicht verfügbar. Schiebe die Karte zum Ort.");
+    toast("Dein Browser gibt keinen Standort her. Schiebe die Karte zum Ort.");
     return;
   }
-  const button = $("locate");
-  button.disabled = true;
-  button.textContent = "Suche Standort …";
-  const done = () => {
-    button.disabled = false;
-    button.textContent = "Zu meinem Standort";
-  };
-  navigator.geolocation.getCurrentPosition(
+  stopLocating();
+  if (force) state.draggedMap = false;
+  $("locate").disabled = true;
+  $("locate").textContent = "Suche Standort …";
+  let best = Infinity;
+  locateTimer = setTimeout(stopLocating, 10000);
+  watchId = navigator.geolocation.watchPosition(
     (pos) => {
-      done();
-      const here = [pos.coords.latitude, pos.coords.longitude];
-      // Do not pull the map away if the person already moved it by hand.
-      if (state.draggedMap && !force) return;
-      if (insideBounds(here, bounds)) map.setView(here, 18);
-      else toast("Du bist gerade nicht in München. Schiebe die Karte zum Ort.");
+      const { latitude, longitude, accuracy } = pos.coords;
+      if (accuracy >= best) return;
+      best = accuracy;
+      const here = [latitude, longitude];
+      if (!insideBounds(here, bounds)) {
+        stopLocating();
+        toast("Du bist gerade nicht in München. Schiebe die Karte zum Ort.");
+        return;
+      }
+      showAccuracy(here, accuracy);
+      // Do not pull the map away once the person moved it by hand. No animation, because
+      // Leaflet drops a new view that arrives while the last zoom is still animating.
+      if (!state.draggedMap) map.setView(here, accuracy > 100 ? 16 : 18, { animate: false });
+      if (accuracy <= 20) stopLocating();
     },
-    () => {
-      done();
-      toast("Standort nicht gefunden. Schiebe die Karte zum Ort.");
+    (err) => {
+      stopLocating();
+      toast(locationErrorText(err.code));
     },
-    { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 },
+    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
   );
 }
 

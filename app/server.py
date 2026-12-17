@@ -8,7 +8,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from flask import Flask, g, jsonify, request, send_file, send_from_directory
-from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import export, photos, rules, store
 from .settings import load_settings
@@ -41,6 +40,8 @@ SECURITY_HEADERS = {
     "Permissions-Policy": "geolocation=(self), camera=(), microphone=()",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
+    # Browsers ignore this over plain http, so local runs are not affected.
+    "Strict-Transport-Security": "max-age=31536000",
 }
 
 
@@ -60,9 +61,6 @@ def create_app(settings=None):
     settings = settings or load_settings()
     app = Flask(__name__, static_folder=str(STATIC), static_url_path="/static")
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
-    if settings["trust_proxy"]:
-        # Caddy passes the visitor address in X-Forwarded-For. Without this, everyone shares one rate limit.
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     data_dir = Path(settings["data_dir"])
     photo_dir = data_dir / "photos"
@@ -84,6 +82,12 @@ def create_app(settings=None):
         conn = g.pop("db", None)
         if conn is not None:
             conn.close()
+
+    def client_address():
+        # Behind a proxy every request comes from the proxy. It puts the visitor address in a header,
+        # otherwise all visitors would share one upload limit.
+        header = settings["client_ip_header"]
+        return (request.headers.get(header) if header else None) or request.remote_addr
 
     def is_admin():
         key = settings["admin_key"]
@@ -122,7 +126,7 @@ def create_app(settings=None):
     @app.post("/api/reports")
     def add_report():
         # Check the address first, so one sender cannot use up the total limit for everyone.
-        if not allow_address(request.remote_addr) or not allow_total("all"):
+        if not allow_address(client_address()) or not allow_total("all"):
             return error("Zu viele Uploads. Bitte versuch es später nochmal.", 429)
 
         form = request.form

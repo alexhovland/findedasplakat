@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  accuracyLabel,
   boundsAround,
   categoryClass,
   clampPosters,
@@ -9,6 +10,7 @@ import {
   filterReports,
   formatDate,
   insideBounds,
+  locationErrorText,
   newToken,
   postersLabel,
   ranking,
@@ -85,6 +87,17 @@ test("demo export file follows the category filter", () => {
   const categories = ["Show A", "Show B", "Andere"];
   assert.equal(demoExportName(categories, ""), "demo-export.zip");
   assert.equal(demoExportName(categories, "Show B"), "demo-export-1.zip");
+});
+
+test("accuracy label warns when the position is rough", () => {
+  assert.equal(accuracyLabel(12.4), "Standort auf ± 12 m genau.");
+  assert.match(accuracyLabel(150), /ungenau \(± 150 m\)/);
+});
+
+test("each location error gets its own hint", () => {
+  assert.match(locationErrorText(1), /blockiert/);
+  assert.match(locationErrorText(3), /zu lange/);
+  assert.match(locationErrorText(2), /nicht gefunden/);
 });
 
 test("area bounds contain the center but not Berlin", () => {

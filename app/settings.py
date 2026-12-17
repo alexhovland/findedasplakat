@@ -1,7 +1,22 @@
 import os
 import re
+from pathlib import Path
 
 DEFAULT_CATEGORIES = "Zirkus Krone,Cavalluna,Andere"
+
+
+def read_env_file(path):
+    """Read KEY=VALUE lines from a .env file. A missing file gives an empty dict."""
+    path = Path(path)
+    if not path.exists():
+        return {}
+    env = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "=" in line:
+            key, value = line.split("=", 1)
+            env[key.strip()] = value.strip()
+    return env
 
 
 def load_settings(env=None):
@@ -19,5 +34,5 @@ def load_settings(env=None):
         "radius_km": float(env.get("RADIUS_KM", "40")),
         "uploads_per_hour": int(env.get("UPLOADS_PER_HOUR", "30")),
         "uploads_per_hour_total": int(env.get("UPLOADS_PER_HOUR_TOTAL", "600")),
-        "trust_proxy": env.get("TRUST_PROXY", "0") == "1",
+        "client_ip_header": env.get("CLIENT_IP_HEADER", ""),
     }
