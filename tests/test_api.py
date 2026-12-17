@@ -20,6 +20,14 @@ def test_page_and_config_load(client):
     assert config["center"] == [48.1372, 11.5755]
 
 
+# Android's photo picker has no camera. Only capture opens the camera there, so the gallery needs its own input.
+def test_page_has_camera_and_gallery_inputs(client):
+    html = client.get("/").data.decode()
+    assert '<input id="camera-input" type="file" accept="image/*" capture="environment" hidden>' in html
+    assert '<input id="gallery-input" type="file" accept="image/*" hidden>' in html
+    assert 'id="gallery"' in html
+
+
 def test_upload_shows_up_on_map(client, post_report):
     res = post_report()
     assert res.status_code == 201

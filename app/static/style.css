@@ -181,6 +181,10 @@ body.placing .crosshair { display: block; }
 }
 .camera svg { width: 32px; height: 32px; fill: currentColor; }
 
+.shoot { display: flex; align-items: center; gap: 10px; }
+.gallery { display: grid; place-items: center; width: 44px; height: 44px; }
+.gallery svg { width: 22px; height: 22px; fill: currentColor; }
+
 /* Steps */
 
 .sheet {

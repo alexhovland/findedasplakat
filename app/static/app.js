@@ -200,14 +200,15 @@ async function shrinkPhoto(file) {
   }
 }
 
-function openCamera() {
-  const input = $("photo-input");
+// Two inputs, because Android's photo picker offers no camera. Only the "capture" attribute opens it there.
+function openPicker(id) {
+  const input = $(id);
   input.value = "";
   input.click();
 }
 
-async function photoChosen() {
-  const file = $("photo-input").files[0];
+async function photoChosen(event) {
+  const file = event.target.files[0];
   if (!file) return;
   state.photo = await shrinkPhoto(file);
   const preview = $("preview");
@@ -412,8 +413,10 @@ function fillCategories() {
 }
 
 function bindEvents() {
-  $("camera").addEventListener("click", openCamera);
-  $("photo-input").addEventListener("change", photoChosen);
+  $("camera").addEventListener("click", () => openPicker("camera-input"));
+  $("gallery").addEventListener("click", () => openPicker("gallery-input"));
+  $("camera-input").addEventListener("change", photoChosen);
+  $("gallery-input").addEventListener("change", photoChosen);
   $("minus").addEventListener("click", () => {
     $("posters").value = clampPosters(Number($("posters").value) - 1);
   });
